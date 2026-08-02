@@ -35,8 +35,8 @@ export default async function Home({
           </div>
           <p className="team-positioning">
             我们提供设计研究咨询服务。团队目标是发挥
-            <b> “八爪鱼-🐙“ 式连接特性</b>
-            ，以设计研究技能串联设计中心各职能与事业部，让用户/设计“情报”在恰当的时刻进入协作与决策。
+            <b>“八爪鱼式”连接特性</b>
+            ，以设计研究技能串联设计中心各职能与事业部，让用户与设计情报在恰当的时刻进入协作与决策。
           </p>
         </div>
         <div className="team-grid">
