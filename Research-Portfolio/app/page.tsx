@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { SiteHeader } from "./components/SiteHeader";
 import { HeroFocus } from "./components/HeroFocus";
-import { CaseVisual } from "./components/CaseVisual";
 import { SkillWorkbench } from "./components/SkillWorkbench";
+import { OutcomeTiles } from "./components/OutcomeTiles";
 import { SkillUploader } from "./components/SkillUploader";
 import { getViewer } from "@/lib/auth";
 import { listCases, listSkills } from "@/lib/data";
@@ -92,26 +92,7 @@ export default async function Home({
           <h2>成果节选 / Outcomes</h2>
           <Link href="/#skills">查看共享技能 →</Link>
         </div>
-        <div className="project-list">
-          {cases.map((researchCase) => (
-            <article className="project-card" key={researchCase.slug}>
-              <div className="project-copy">
-                <span className="eyebrow">{researchCase.category}</span>
-                <h3>{researchCase.title}</h3>
-                <p>{researchCase.homeSummary}</p>
-                <Link
-                  className="case-link"
-                  href={`/cases/${researchCase.slug}${
-                    editorMode ? "?edit=1" : ""
-                  }`}
-                >
-                  {editorMode ? "编辑案例" : "阅读案例"}　→
-                </Link>
-              </div>
-              <CaseVisual researchCase={researchCase} />
-            </article>
-          ))}
-        </div>
+        <OutcomeTiles cases={cases} editorMode={editorMode} />
       </section>
 
       <section className="skills-section" id="skills">

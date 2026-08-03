@@ -234,7 +234,9 @@ a:hover { color: var(--blue); }
   letter-spacing: -0.02em;
   line-height: 1.7;
 }
-.hero-card p { margin: 0; color: var(--ink); }
+.hero-card p { margin: 0; }
+/* 白卡说明不参与淡出（优先级需高于 .is-focused p） */
+.hero-statement .hero-card p, .hero-statement.is-focused .hero-card p { color: var(--ink); }
 
 .team-section, .outcomes-section, .skills-section { padding: 58px 0 76px; border-bottom: 1px solid var(--line); }
 .team-section { padding-top: 43px; }
@@ -859,3 +861,59 @@ a:hover { color: var(--blue); }
 }
 .admin-avatar-pick { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; cursor: pointer; }
 .admin-avatar-pick .admin-avatar { width: 40px; height: 40px; }
+
+/* 成果节选 — 瓦片网格（预览版式同步） */
+.olist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 24px; }
+.otile { display: block; text-decoration: none; cursor: pointer; }
+.otile:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.otile .tile { position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; border: 1px solid var(--soft-line); transition: border-color 0.2s; }
+.otile:hover .tile { border-color: var(--line); }
+.tile-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tile-visual { position: absolute; inset: 0; display: block; width: 200%; height: 200%; transform: scale(0.5); transform-origin: 0 0; }
+.tile-aesthetic { background: linear-gradient(115deg, #deddd7, #f6f5f1 49%, #bcbcb7); }
+.tile-mix { background: #1a1a18; color: #fff; }
+.tile-ai { background: var(--blue); color: #fff; }
+.tile-matrix { background: #e9e8e1; }
+.otile .cap { display: block; margin-top: 10px; color: var(--ink); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 0.2s; }
+.otile .cap b { color: var(--blue); font-weight: 400; }
+.otile:hover .cap { color: var(--blue); }
+.otile .vcap { position: absolute; z-index: 4; bottom: 12px; left: 14px; padding: 6px 8px; background: var(--paper); color: var(--muted); font-size: 10px; opacity: 0; transform: translateY(6px); transition: opacity 0.3s, transform 0.3s; }
+.otile:hover .vcap { opacity: 1; transform: translateY(0); }
+/* 瓦片内视觉元素（坐标以 200% 画布计，展示时缩至 50%） */
+.vbook { position: absolute; top: 43px; left: 20%; width: 235px; height: 285px; padding: 34px 25px; background: #f9f9f6; box-shadow: 11px 12px 30px rgba(0, 0, 0, 0.16); color: var(--ink); font-size: 19px; line-height: 1.05; }
+.vbook small { display: block; margin-top: 12px; color: var(--muted); font-size: 9px; }
+.vbook-swatch { position: absolute; bottom: 24px; left: 65px; width: 100px; height: 100px; background: linear-gradient(160deg, #9a9a96, #f5f5f2); }
+.vreport { position: absolute; top: 31px; right: 17%; width: 160px; height: 310px; padding: 26px 18px; transform: rotate(7deg); background: #1b1b19; color: #fff; font-size: 12px; }
+.vreport-bars { position: absolute; right: 18px; bottom: 25px; left: 18px; height: 65px; background: repeating-linear-gradient(90deg, #86867f 0 9px, transparent 9px 20px); opacity: 0.7; }
+.vring { position: absolute; top: -115px; right: 10%; width: 410px; height: 410px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 50%; }
+.vmix { position: absolute; right: 10%; bottom: -44px; color: var(--paper); opacity: 0.22; font-size: 180px; font-weight: 700; letter-spacing: -0.1em; }
+.vmix-copy { position: absolute; z-index: 2; top: 49px; left: 13%; font-size: 12px; line-height: 1.6; }
+.vmix-copy b { display: block; margin-bottom: 16px; font-size: 44px; font-weight: 400; line-height: 0.95; }
+.vai { position: absolute; bottom: -55px; left: 6%; color: #fff; opacity: 0.18; font-size: 230px; font-weight: 700; letter-spacing: -0.12em; }
+.vai-grid { position: absolute; z-index: 2; top: 47px; right: 12%; width: 320px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.vai-grid span { height: 49px; border: 1px solid rgba(255, 255, 255, 0.55); }
+.vai-grid span:nth-child(2n) { background: rgba(255, 255, 255, 0.9); border-color: rgba(255, 255, 255, 0.9); }
+.vai-grid span:nth-child(3n):not(:nth-child(2n)) { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.35); }
+.vmatrix { position: absolute; z-index: 2; bottom: -20px; left: 5%; color: var(--blue); font-size: 110px; font-weight: 700; letter-spacing: -0.09em; line-height: 0.72; opacity: 0.9; }
+.vmatrix-dots { position: absolute; top: 40px; right: 7%; width: 48%; display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+.vmatrix-dots span { aspect-ratio: 1; border: 1px solid #8f8e88; border-radius: 50%; }
+.vmatrix-dots span:nth-child(4n + 1) { background: var(--blue); border-color: var(--blue); }
+.vmatrix-dots span:nth-child(5n + 2):not(:nth-child(4n + 1)) { background: var(--ink); border-color: var(--ink); }
+/* hover 编排 */
+.vbook, .vreport, .vring, .vmatrix { transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.vmix, .vai { transition: opacity 0.45s; }
+.vmatrix-dots span { transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.45s; }
+.otile:hover .vbook { transform: translate(-6px, -4px); box-shadow: 14px 15px 34px rgba(0, 0, 0, 0.2); }
+.otile:hover .vreport { transform: rotate(9deg) translate(4px, -6px); }
+.otile:hover .vring { transform: scale(1.06); }
+.otile:hover .vmix { opacity: 0.34; }
+.otile:hover .vai { opacity: 0.3; }
+.otile:hover .vmatrix-dots span:nth-child(4n + 1) { transform: scale(1.25); }
+.otile:hover .vmatrix-dots span { border-color: var(--muted); }
+.otile:hover .vmatrix { transform: translateY(-6px); }
+@media (max-width: 900px) { .olist { grid-template-columns: repeat(2, 1fr); gap: 22px 18px; } }
+@media (max-width: 600px) { .olist { grid-template-columns: 1fr; } .otile .cap { white-space: normal; } }
+@media (prefers-reduced-motion: reduce) {
+  .vbook, .vreport, .vring, .vmix, .vai, .vmatrix, .vmatrix-dots span, .otile .vcap { transition: none; }
+  .otile:hover .vbook, .otile:hover .vreport, .otile:hover .vring, .otile:hover .vmatrix, .otile:hover .vmatrix-dots span { transform: none; }
+}
