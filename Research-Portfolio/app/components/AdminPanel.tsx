@@ -38,6 +38,10 @@ export function AdminPanel({
   const [requests, setRequests] = useState(initialRequests);
   const [newEmail, setNewEmail] = useState("");
   const [newCategory, setNewCategory] = useState<MemberCategory>("team");
+  const [newName, setNewName] = useState("");
+  const [newOrg, setNewOrg] = useState("");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -69,6 +73,8 @@ export function AdminPanel({
           {
             email: request.email,
             name: request.name ?? request.email,
+            org: "",
+            avatarKey: null,
             role: approveAs === "team" ? "editor" : "viewer",
             category: approveAs,
             caseSlugs: [],
@@ -116,12 +122,25 @@ export function AdminPanel({
       return;
     }
     void run(async () => {
-      await api("/api/admin/members", "POST", { email, category: newCategory });
+      const form = new FormData();
+      form.append("email", email);
+      form.append("category", newCategory);
+      form.append("name", newName.trim());
+      form.append("org", newOrg.trim());
+      if (avatarFile) form.append("avatar", avatarFile);
+      const response = await fetch("/api/admin/members", {
+        method: "POST",
+        body: form,
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error ?? "添加失败。");
       setMembers((current) => [
         ...current,
         {
           email,
-          name: email,
+          name: newName.trim() || email,
+          org: newOrg.trim(),
+          avatarKey: payload.avatarKey ?? avatarPreview,
           role: newCategory === "team" ? "editor" : "viewer",
           category: newCategory,
           caseSlugs: [],
@@ -134,6 +153,10 @@ export function AdminPanel({
         },
       ]);
       setNewEmail("");
+      setNewName("");
+      setNewOrg("");
+      setAvatarFile(null);
+      setAvatarPreview(null);
     });
   }
 
@@ -230,12 +253,22 @@ export function AdminPanel({
         </div>
         {collaborators.map((member) => (
           <div className="admin-row" key={member.email}>
-            <span className="admin-identity">
-              <span>{member.email}</span>
-              <small>
-                {member.name !== member.email ? `${member.name} · ` : ""}
-                {categoryNames.collab}
-              </small>
+            <span className="admin-identity admin-identity-avatar">
+              {member.avatarKey ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img alt="" className="admin-avatar" src={member.avatarKey} />
+              ) : (
+                <span aria-hidden="true" className="admin-avatar admin-avatar-fallback">
+                  {member.name.slice(0, 1)}
+                </span>
+              )}
+              <span className="admin-identity">
+                <span>
+                  {member.name}
+                  {member.org ? ` · ${member.org}` : ""}
+                </span>
+                <small>{member.email}</small>
+              </span>
             </span>
             <span className="admin-actions">
               <span className="case-chip-row">
@@ -305,6 +338,42 @@ export function AdminPanel({
             + 添加
           </button>
         </div>
+        {newCategory === "collab" ? (
+          <div className="admin-collab-fields">
+            <label className="admin-avatar-pick">
+              {avatarPreview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img alt="" className="admin-avatar" src={avatarPreview} />
+              ) : (
+                <span aria-hidden="true" className="admin-avatar admin-avatar-fallback">＋</span>
+              )}
+              头像
+              <input
+                accept="image/*"
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  setAvatarFile(file);
+                  setAvatarPreview(file ? URL.createObjectURL(file) : null);
+                }}
+                type="file"
+              />
+            </label>
+            <input
+              onChange={(event) => setNewName(event.target.value)}
+              placeholder="姓名"
+              style={{ flex: "0 1 140px" }}
+              value={newName}
+            />
+            <input
+              onChange={(event) => setNewOrg(event.target.value)}
+              placeholder="职能 / 所属团队"
+              style={{ flex: "0 1 200px" }}
+              value={newOrg}
+            />
+            <span className="admin-hint">头像·姓名·职能将同步显示在首页「共创合作者」板块</span>
+          </div>
+        ) : null}
         {error ? <p className="admin-error">{error}</p> : null}
       </section>
     </div>

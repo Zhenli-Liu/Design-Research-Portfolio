@@ -6,6 +6,7 @@ import { SkillWorkbench } from "./components/SkillWorkbench";
 import { SkillUploader } from "./components/SkillUploader";
 import { getViewer } from "@/lib/auth";
 import { listCases, listSkills } from "@/lib/data";
+import { listCollaborators } from "@/lib/members";
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +15,14 @@ export default async function Home({
 }: {
   searchParams: Promise<{ edit?: string }>;
 }) {
-  const [{ user, isEditor }, cases, skills, query] = await Promise.all([
-    getViewer(),
-    listCases(),
-    listSkills(),
-    searchParams,
-  ]);
+  const [{ user, isEditor }, cases, skills, collaborators, query] =
+    await Promise.all([
+      getViewer(),
+      listCases(),
+      listSkills(),
+      listCollaborators(),
+      searchParams,
+    ]);
   const editorMode = isEditor && query.edit === "1";
 
   return (
@@ -28,52 +31,59 @@ export default async function Home({
       <HeroFocus />
 
       <section className="team-section" id="about">
-        <div className="section-head team-head">
-          <div>
-            <span className="eyebrow">About us / 研究团队</span>
-            <h2>两个研究员，连接每一个关键判断。</h2>
-          </div>
+        <div className="about-head">
+          <span className="eyebrow">About us / 研究团队</span>
+          <h2>我们是设计研究员。</h2>
           <p className="team-positioning">
-            我们提供设计研究咨询服务。团队目标是发挥
-            <b>“八爪鱼式”连接特性</b>
-            ，以设计研究技能串联设计中心各职能与事业部，让用户与设计情报在恰当的时刻进入协作与决策。
+            我们像八爪鱼一样，把 User、ID、CMF、HMI、AI 团队和各事业部连在一起，
+            <br />
+            让<mark className="about-mark">数据</mark>出现在需要它的地方。
           </p>
         </div>
         <div className="team-grid">
           <article className="member-card">
-            <div
-              aria-label="刘臻莉 Zhenli"
-              className="member-photo photo-zhenli"
-              role="img"
-            />
-            <div>
-              <h3>
-                刘臻莉 <span>Zhenli</span>
-              </h3>
-              <p>研究设计与证据审阅</p>
-            </div>
-            <span aria-hidden="true">→</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img alt="刘臻莉 Zhenli" className="member-photo" src="/avatars/zhenli.png" />
+            <h3>
+              刘臻莉 <span>Zhenli</span>
+            </h3>
+            <span className="member-role">研究设计与方法共创</span>
+            <p>Curious about what makes innovation real.</p>
           </article>
           <article className="member-card">
-            <div
-              aria-label="卢俊彦"
-              className="member-photo photo-lu"
-              role="img"
-            />
-            <div>
-              <h3>卢俊彦</h3>
-              <p>审美人群与选择关系</p>
-            </div>
-            <span aria-hidden="true">→</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img alt="卢俊彦" className="member-photo" src="/avatars/junyan.png" />
+            <h3>卢俊彦</h3>
+            <span className="member-role">审美人群与选择关系</span>
+            <p>Listening for the taste behind every choice.</p>
           </article>
         </div>
         <div className="consulting">
-          <span className="eyebrow">研究咨询 / Our role</span>
+          <span className="eyebrow">设计研究咨询 / Our role</span>
           <p>
             我们不只交付报告，而是把
-            <b> 问题定义、研究技能、用户证据与设计转译 </b>
-            串成持续协作的能力网络：连接 ID、CMF、AI 团队和各事业部。
+            <b> 问题定义、研究工具、用户数据与设计转译 </b>
+            串成持续协作的能力网络.
           </p>
+        </div>
+        <div className="partners">
+          <span className="eyebrow">共创合作者 / Co-creation partners</span>
+          <ul className="partner-list">
+            {collaborators.map((partner) => (
+              <li key={partner.name}>
+                {partner.avatarKey ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img alt={partner.name} src={partner.avatarKey} />
+                ) : (
+                  <span aria-hidden="true" className="partner-fallback">
+                    {partner.name.slice(0, 1)}
+                  </span>
+                )}
+                <span className="partner-name">{partner.name}</span>
+                <span className="partner-org">{partner.org}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -106,11 +116,7 @@ export default async function Home({
 
       <section className="skills-section" id="skills">
         <div className="skills-intro">
-          <h2>
-            设计研究技能库，
-            <br />
-            让经验成为可取用的工作台。
-          </h2>
+          <h2>设计研究技能陈列架</h2>
           <p>
             不把方法锁在报告里。研究员可在项目中直接预览、复制和下载技能
             MD；团队成员也能持续补充适用条件与新证据。

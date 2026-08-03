@@ -17,6 +17,8 @@ function rowToMember(row: Record<string, unknown>): MemberUser {
   return {
     email: String(row.email),
     name: String(row.name),
+    org: row.org ? String(row.org) : "",
+    avatarKey: row.avatar_key ? String(row.avatar_key) : null,
     role: row.role as MemberUser["role"],
     category: (row.category as MemberCategory) ?? "team",
     caseSlugs: JSON.parse(String(row.case_slugs_json ?? "[]")),
@@ -37,14 +39,33 @@ export function canEditCase(user: MemberUser | null, slug: string) {
 export async function listMembers(): Promise<MemberUser[]> {
   const sql = getSql();
   const rows = await sql`
-    SELECT email, name, role, category, case_slugs_json, permissions_json, status
+    SELECT email, name, org, avatar_key, role, category, case_slugs_json, permissions_json, status
     FROM members ORDER BY category, email`;
   return rows.map(rowToMember);
+}
+
+/** 首页「共创合作者」板块的公开数据（不含邮箱），与成员管理同源 */
+export async function listCollaborators(): Promise<
+  { name: string; org: string; avatarKey: string | null }[]
+> {
+  const sql = getSql();
+  const rows = await sql`
+    SELECT name, org, avatar_key
+    FROM members
+    WHERE category = 'collab' AND status = 'active'
+    ORDER BY created_at`;
+  return rows.map((row) => ({
+    name: String(row.name),
+    org: row.org ? String(row.org) : "",
+    avatarKey: row.avatar_key ? String(row.avatar_key) : null,
+  }));
 }
 
 export async function addMember(input: {
   email: string;
   name: string;
+  org?: string;
+  avatarKey?: string | null;
   category: MemberCategory;
   actorEmail: string;
 }) {
@@ -53,9 +74,10 @@ export async function addMember(input: {
   const permissions = defaultPermissions(input.category);
   await sql`
     INSERT INTO members
-      (email, name, role, category, case_slugs_json, permissions_json, status, created_at, updated_at)
+      (email, name, org, avatar_key, role, category, case_slugs_json, permissions_json, status, created_at, updated_at)
     VALUES
-      (${input.email}, ${input.name}, ${input.category === "team" ? "editor" : "viewer"},
+      (${input.email}, ${input.name}, ${input.org ?? ""}, ${input.avatarKey ?? null},
+       ${input.category === "team" ? "editor" : "viewer"},
        ${input.category}, '[]', ${JSON.stringify(permissions)}, 'active', ${now}, ${now})
     ON CONFLICT (email) DO NOTHING`;
   await writeAuditLog({

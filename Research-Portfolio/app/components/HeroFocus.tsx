@@ -4,56 +4,57 @@ import { useState } from "react";
 
 const notes = {
   audience: {
-    title: "谁会被吸引",
-    text: "明确真正会在意并愿意尝试的人，理解他们的动机、情境与障碍，为后续方向提供基点。",
+    text: "找到真正会在意并愿意尝试的人，弄清他们喜欢什么、为什么喜欢、卡在哪里。判断不靠感觉，靠一手用户数据。",
   },
   direction: {
-    title: "什么方向值得继续",
-    text: "把模糊的审美、概念或需求，转化成可被验证和共同判断的设计方向。",
+    text: "把模糊的审美、概念或需求，变成可以一起判断、可以行动的设计方向——下一步做什么、验证什么，清清楚楚。",
   },
 };
 
+type FocusKey = keyof typeof notes;
+
 export function HeroFocus() {
-  const [active, setActive] = useState<keyof typeof notes>("audience");
-  const note = notes[active];
+  const [focus, setFocus] = useState<FocusKey | null>(null);
 
   return (
     <section className="hero" id="top">
       <h1>
-        让研究从真正的
+        设计要做决定的时候，
         <br />
-        问题开始。
+        我们把数据带到场。
       </h1>
-      <div className="hero-statement">
-        <p>我们一起看清</p>
+      <div
+        className={focus ? "hero-statement is-focused" : "hero-statement"}
+        onMouseLeave={() => setFocus(null)}
+      >
         <p>
           <button
-            className="focus"
-            onFocus={() => setActive("audience")}
-            onMouseEnter={() => setActive("audience")}
+            className={focus === "audience" ? "focus is-active" : "focus"}
+            onFocus={() => setFocus("audience")}
+            onMouseEnter={() => setFocus("audience")}
+            type="button"
           >
-            谁会被吸引
+            谁会喜欢、为什么喜欢
           </button>
           、
         </p>
-        <p className="quiet">
+        <p>
           <button
-            className="focus quiet"
-            onFocus={() => setActive("direction")}
-            onMouseEnter={() => setActive("direction")}
+            className={focus === "direction" ? "focus is-active" : "focus"}
+            onFocus={() => setFocus("direction")}
+            onMouseEnter={() => setFocus("direction")}
+            type="button"
           >
-            什么方向值得继续
+            下一步方向建议
           </button>
-          、
+          。
         </p>
-        <p className="quiet">以及下一步需要什么证据。</p>
+        {focus ? (
+          <aside className="hero-card" aria-live="polite">
+            <p>{notes[focus].text}</p>
+          </aside>
+        ) : null}
       </div>
-      <div className="connector" aria-hidden="true" />
-      <aside className="focus-note" aria-live="polite">
-        <div className="kicker">当前关注</div>
-        <h2>{note.title}</h2>
-        <p>{note.text}</p>
-      </aside>
     </section>
   );
 }
