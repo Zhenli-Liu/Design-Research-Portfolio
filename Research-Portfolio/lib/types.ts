@@ -54,10 +54,32 @@ export type MemberPermissions = {
 
 export type MemberRole = "owner" | "editor" | "viewer";
 
+/**
+ * 成员分类：
+ * - team   研究团队成员，可进入所有页面的编辑模式
+ * - collab 共创合作者，仅可编辑 caseSlugs 中被授权的案例
+ */
+export type MemberCategory = "team" | "collab";
+
 export type MemberUser = {
   email: string;
   name: string;
   role: MemberRole;
+  category: MemberCategory;
+  /** 共创合作者被授权可编辑的案例 slug；team 成员忽略此字段 */
+  caseSlugs: string[];
   permissions: MemberPermissions;
   status: "active" | "disabled";
+};
+
+export type AccessRequestStatus = "pending" | "approved" | "rejected";
+
+export type AccessRequest = {
+  id: number;
+  email: string;
+  name: string | null;
+  note: string | null;
+  source: string;
+  status: AccessRequestStatus;
+  createdAt: string;
 };
