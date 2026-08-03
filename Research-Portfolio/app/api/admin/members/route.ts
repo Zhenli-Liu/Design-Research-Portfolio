@@ -1,4 +1,5 @@
 import { getViewer } from "@/lib/auth";
+import { put } from "@vercel/blob";
 import {
   addMember,
   listMembers,
@@ -31,12 +32,68 @@ export async function GET(request: Request) {
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const allowedImageTypes = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+const imageExtensions: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+/** 支持 JSON 与 multipart（含头像文件）两种提交 */
 export async function POST(request: Request) {
   const guard = await requireTeamAdmin(request);
   if (!guard.ok) return guard.response;
-  const body = (await request.json()) as Partial<MemberUser>;
-  const email = String(body.email ?? "").trim().toLowerCase();
-  const category = body.category === "collab" ? "collab" : "team";
+
+  let email = "";
+  let category: "team" | "collab" = "team";
+  let name = "";
+  let org = "";
+  let avatarKey: string | null = null;
+
+  const contentType = request.headers.get("content-type") ?? "";
+  if (contentType.includes("multipart/form-data")) {
+    const form = await request.formData();
+    email = String(form.get("email") ?? "").trim().toLowerCase();
+    category = form.get("category") === "collab" ? "collab" : "team";
+    name = String(form.get("name") ?? "").trim();
+    org = String(form.get("org") ?? "").trim();
+    const avatar = form.get("avatar");
+    if (avatar instanceof File && avatar.size > 0) {
+      if (!allowedImageTypes.has(avatar.type)) {
+        return Response.json(
+          { error: "头像仅支持 PNG、JPG、WebP 与 GIF。" },
+          { status: 415 },
+        );
+      }
+      if (avatar.size > 4 * 1024 * 1024) {
+        return Response.json({ error: "头像不可超过 4 MB。" }, { status: 413 });
+      }
+      const blob = await put(
+        `member-avatars/${crypto.randomUUID()}.${imageExtensions[avatar.type]}`,
+        avatar,
+        {
+          access: "public",
+          addRandomSuffix: false,
+          contentType: avatar.type,
+          cacheControlMaxAge: 60 * 60 * 24 * 365,
+        },
+      );
+      avatarKey = blob.url;
+    }
+  } else {
+    const body = (await request.json()) as Partial<MemberUser>;
+    email = String(body.email ?? "").trim().toLowerCase();
+    category = body.category === "collab" ? "collab" : "team";
+    name = String(body.name ?? "").trim();
+    org = String(body.org ?? "").trim();
+  }
+
   if (!emailPattern.test(email) || email.length > 254) {
     return Response.json({ error: "请输入有效的邮箱地址。" }, { status: 400 });
   }
@@ -46,11 +103,13 @@ export async function POST(request: Request) {
   }
   await addMember({
     email,
-    name: String(body.name ?? "").trim() || email,
+    name: name.slice(0, 80) || email,
+    org: org.slice(0, 120),
+    avatarKey,
     category,
     actorEmail: guard.user.email,
   });
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, avatarKey });
 }
 
 export async function PATCH(request: Request) {

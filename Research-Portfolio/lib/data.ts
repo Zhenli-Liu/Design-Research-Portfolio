@@ -47,6 +47,8 @@ type SkillRow = {
 type MemberRow = {
   email: string;
   name: string;
+  org: string | null;
+  avatar_key: string | null;
   role: MemberRole;
   category: MemberCategory | null;
   case_slugs_json: string | null;
@@ -104,6 +106,8 @@ const schemaStatements = [
   // 成员分类与案例授权（幂等，等价于 migrations/2026-08-03-member-admin.sql）
   "ALTER TABLE members ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'team'",
   "ALTER TABLE members ADD COLUMN IF NOT EXISTS case_slugs_json TEXT NOT NULL DEFAULT '[]'",
+  "ALTER TABLE members ADD COLUMN IF NOT EXISTS org TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE members ADD COLUMN IF NOT EXISTS avatar_key TEXT",
   `CREATE TABLE IF NOT EXISTS access_requests (
     id BIGSERIAL PRIMARY KEY,
     email TEXT NOT NULL,
@@ -188,10 +192,11 @@ export async function ensureData() {
       const now = new Date().toISOString();
       await sql`
         INSERT INTO members (
-          email, name, role, category, case_slugs_json,
+          email, name, org, avatar_key, role, category, case_slugs_json,
           permissions_json, status, created_at, updated_at
         ) VALUES (
-          ${member.email.toLowerCase()}, ${member.name}, ${member.role},
+          ${member.email.toLowerCase()}, ${member.name}, ${member.org},
+          ${member.avatarKey}, ${member.role},
           ${member.category}, ${JSON.stringify(member.caseSlugs)},
           ${JSON.stringify(member.permissions)}, ${member.status}, ${now}, ${now}
         )
@@ -240,6 +245,8 @@ function toMember(row: MemberRow): MemberUser {
   return {
     email: row.email,
     name: row.name,
+    org: row.org ?? "",
+    avatarKey: row.avatar_key,
     role: row.role,
     category: row.category === "collab" ? "collab" : "team",
     caseSlugs: safeCaseSlugs(row.case_slugs_json),
@@ -254,7 +261,7 @@ export async function getMemberByEmail(
   await ensureData();
   const sql = getSql();
   const rows = await sql<MemberRow[]>`
-    SELECT email, name, role, category, case_slugs_json, permissions_json, status
+    SELECT email, name, org, avatar_key, role, category, case_slugs_json, permissions_json, status
     FROM members
     WHERE email = ${email}
     LIMIT 1
@@ -270,7 +277,7 @@ export async function getMemberBySessionHash(
   const now = new Date().toISOString();
   const rows = await sql<SessionMemberRow[]>`
     SELECT
-      m.email, m.name, m.role, m.category, m.case_slugs_json,
+      m.email, m.name, m.org, m.avatar_key, m.role, m.category, m.case_slugs_json,
       m.permissions_json, m.status, s.expires_at
     FROM member_sessions s
     JOIN members m ON m.email = s.member_email

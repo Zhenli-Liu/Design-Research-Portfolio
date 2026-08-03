@@ -64,6 +64,10 @@ export type MemberCategory = "team" | "collab";
 export type MemberUser = {
   email: string;
   name: string;
+  /** 职能 / 所属团队，显示在首页「共创合作者」板块 */
+  org: string;
+  /** 头像 URL（Vercel Blob 或 /avatars 静态文件） */
+  avatarKey: string | null;
   role: MemberRole;
   category: MemberCategory;
   /** 共创合作者被授权可编辑的案例 slug；team 成员忽略此字段 */
