@@ -1,5 +1,6 @@
 import { put } from "@vercel/blob";
 import { requireEditor } from "@/lib/auth";
+import { canEditCase } from "@/lib/members";
 import {
   getCase,
   updateCaseCover,
@@ -27,6 +28,13 @@ export async function POST(
   if (!auth.ok) return auth.response;
 
   const { slug } = await params;
+  // 共创合作者仅可替换被授权案例的主图
+  if (!canEditCase(auth.user, slug)) {
+    return Response.json(
+      { error: "该案例未对当前共创合作者开放编辑，请联系研究团队授权。" },
+      { status: 403 },
+    );
+  }
   if (!(await getCase(slug))) {
     return Response.json({ error: "案例不存在。" }, { status: 404 });
   }

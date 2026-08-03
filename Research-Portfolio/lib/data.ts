@@ -3,6 +3,7 @@ import { getSql } from "./db";
 import { seedCases, seedSkills } from "./seed";
 import type {
   CaseUpdate,
+  MemberCategory,
   MemberPermissions,
   MemberRole,
   MemberUser,
@@ -47,6 +48,8 @@ type MemberRow = {
   email: string;
   name: string;
   role: MemberRole;
+  category: MemberCategory | null;
+  case_slugs_json: string | null;
   permissions_json: string;
   status: "active" | "disabled";
 };
@@ -98,6 +101,19 @@ const schemaStatements = [
     updated_at TEXT NOT NULL
   )`,
   "CREATE INDEX IF NOT EXISTS idx_members_status ON members (status)",
+  // 成员分类与案例授权（幂等，等价于 migrations/2026-08-03-member-admin.sql）
+  "ALTER TABLE members ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'team'",
+  "ALTER TABLE members ADD COLUMN IF NOT EXISTS case_slugs_json TEXT NOT NULL DEFAULT '[]'",
+  `CREATE TABLE IF NOT EXISTS access_requests (
+    id BIGSERIAL PRIMARY KEY,
+    email TEXT NOT NULL,
+    name TEXT,
+    note TEXT,
+    source TEXT NOT NULL DEFAULT 'login',
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS idx_access_requests_status ON access_requests (status, created_at)",
   `CREATE TABLE IF NOT EXISTS member_sessions (
     token_hash TEXT PRIMARY KEY,
     member_email TEXT NOT NULL,
@@ -172,14 +188,17 @@ export async function ensureData() {
       const now = new Date().toISOString();
       await sql`
         INSERT INTO members (
-          email, name, role, permissions_json, status, created_at, updated_at
+          email, name, role, category, case_slugs_json,
+          permissions_json, status, created_at, updated_at
         ) VALUES (
           ${member.email.toLowerCase()}, ${member.name}, ${member.role},
+          ${member.category}, ${JSON.stringify(member.caseSlugs)},
           ${JSON.stringify(member.permissions)}, ${member.status}, ${now}, ${now}
         )
         ON CONFLICT (email) DO UPDATE SET
           name = EXCLUDED.name,
           role = EXCLUDED.role,
+          category = EXCLUDED.category,
           permissions_json = EXCLUDED.permissions_json,
           status = EXCLUDED.status,
           updated_at = EXCLUDED.updated_at
@@ -206,11 +225,24 @@ function safePermissions(json: string): MemberPermissions {
   }
 }
 
+function safeCaseSlugs(json: string | null): string[] {
+  try {
+    const value = JSON.parse(json ?? "[]");
+    return Array.isArray(value)
+      ? value.filter((item) => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 function toMember(row: MemberRow): MemberUser {
   return {
     email: row.email,
     name: row.name,
     role: row.role,
+    category: row.category === "collab" ? "collab" : "team",
+    caseSlugs: safeCaseSlugs(row.case_slugs_json),
     permissions: safePermissions(row.permissions_json),
     status: row.status,
   };
@@ -222,7 +254,7 @@ export async function getMemberByEmail(
   await ensureData();
   const sql = getSql();
   const rows = await sql<MemberRow[]>`
-    SELECT email, name, role, permissions_json, status
+    SELECT email, name, role, category, case_slugs_json, permissions_json, status
     FROM members
     WHERE email = ${email}
     LIMIT 1
@@ -238,7 +270,8 @@ export async function getMemberBySessionHash(
   const now = new Date().toISOString();
   const rows = await sql<SessionMemberRow[]>`
     SELECT
-      m.email, m.name, m.role, m.permissions_json, m.status, s.expires_at
+      m.email, m.name, m.role, m.category, m.case_slugs_json,
+      m.permissions_json, m.status, s.expires_at
     FROM member_sessions s
     JOIN members m ON m.email = s.member_email
     WHERE
